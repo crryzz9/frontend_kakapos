@@ -1,7 +1,10 @@
 import { useRef } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Routes, Route, useLocation } from 'react-router-dom'
 import { useSessio } from './context/sessio.js'
 import { gsap, ScrollTrigger, useGSAP, AMB_MOVIMENT } from './animacio.js'
+import Home from './pages/Home.jsx'
+import Login from './pages/Login.jsx'
+import Register from './pages/Register.jsx'
 
 function App() {
   const { usuari, tancarSessio } = useSessio()
@@ -67,19 +70,13 @@ function App() {
           </Link>
 
           {usuari ? (
-            <>
-              <span className="max-w-[14ch] truncate font-normal" title={usuari.nom}>
-                <span className="sr-only">Sessió iniciada com a </span>
-                {usuari.nom}
-              </span>
-              <button
-                type="button"
-                onClick={tancarSessio}
-                className="inline-flex h-11 items-center rounded-full bg-ink px-4 text-bone sm:px-5"
-              >
-                Tancar sessió
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={tancarSessio}
+              className="inline-flex h-11 items-center rounded-full bg-ink px-4 text-bone sm:px-5"
+            >
+              Tancar sessió
+            </button>
           ) : (
             <>
               <NavLink to="/login" className={enllac}>
@@ -95,7 +92,13 @@ function App() {
           )}
         </nav>
       </header>
-      <Outlet />
+      {/* La cabecera de arriba se ve en todas las páginas; aquí va la de la ruta actual */}
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="*" element={<h1 className="p-4">Pàgina no trobada</h1>} />
+      </Routes>
     </>
   )
 }

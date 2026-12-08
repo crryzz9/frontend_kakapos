@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import TargetaProducte from './TargetaProducte.jsx'
 import { gsap, useGSAP, AMB_MOVIMENT } from '../../animacio.js'
 
-export default function Colleccio({ estat, productes, error, tornarAProvar }) {
+export default function Colleccio({ estat, productes, error, tornarAProvar, afegir }) {
   const seccio = useRef(null)
   const hiHaProductes = estat === 'ok' && productes.length > 0
 
@@ -112,7 +112,7 @@ export default function Colleccio({ estat, productes, error, tornarAProvar }) {
           <div className="pista-caixa my-auto overflow-x-auto">
             <div className="pista flex w-max gap-8 px-6 py-6 md:px-20">
               {productes.map((producte, i) => (
-                <TargetaProducte key={producte._id} producte={producte} index={i} />
+                <TargetaProducte key={producte._id} producte={producte} index={i} afegir={afegir} />
               ))}
             </div>
           </div>

@@ -7,7 +7,8 @@ import Tancament from '../components/home/Tancament.jsx'
 import { useProductes } from '../hooks/useProductes.js'
 import { ScrollTrigger, useGSAP } from '../animacio.js'
 
-function Home() {
+// afegir: viene de App, que guarda el carrito (su botón está en el nav)
+function Home({ afegir }) {
   const productes = useProductes()
   const location = useLocation()
 
@@ -30,7 +31,7 @@ function Home() {
     <main className="overflow-x-clip">
       <Hero />
       <DiaNit />
-      <Colleccio {...productes} />
+      <Colleccio {...productes} afegir={afegir} />
       <Tancament productes={productes.productes} />
     </main>
   )

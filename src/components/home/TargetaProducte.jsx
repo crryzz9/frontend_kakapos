@@ -1,4 +1,5 @@
-const preu = new Intl.NumberFormat('ca-ES', { style: 'currency', currency: 'EUR' })
+import { useState } from 'react'
+import { preu, fotoProducte } from '../../utils/producte.js'
 
 // Iconos del prototipo (caja de ~120×100, trazo de 4px)
 const ICONES = {
@@ -47,7 +48,9 @@ const BARRES = [
   [46, 36],
 ]
 
-export default function TargetaProducte({ producte, index }) {
+export default function TargetaProducte({ producte, index, afegir }) {
+  // Si no hay foto en public/productes/, se dibuja la ilustración SVG de siempre
+  const [senseFoto, setSenseFoto] = useState(false)
   const categoria = producte.categoriaId // populado: { _id, nom, slug } (o null si se borró)
   const estil = ESTILS[categoria?.slug] ?? GENERIC
   // Determinista: misma posición en la lista → mismos colores
@@ -56,40 +59,60 @@ export default function TargetaProducte({ producte, index }) {
 
   return (
     <article className="targeta w-[min(400px,80vw)] shrink-0 overflow-hidden rounded-[26px] bg-ink2">
-      <svg
-        viewBox="0 0 400 300"
-        preserveAspectRatio="xMidYMid slice"
-        aria-hidden="true"
-        focusable="false"
-        className="block h-[min(300px,34dvh)] w-full"
-      >
-        <defs>
-          <pattern id={idPatro} width="56" height="56" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)">
-            {BARRES.map(([x, y]) => (
-              <rect key={`${x}-${y}`} x={x} y={y} width="18" height="5" rx="2.5" className={c.barres} fillOpacity={c.opacitat} />
-            ))}
-          </pattern>
-        </defs>
-        <rect width="400" height="300" className={c.fons} />
-        <rect width="400" height="300" fill={`url(#${idPatro})`} />
-        <g
-          transform="translate(140 90)"
-          fill="none"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={c.icona}
+      {!senseFoto ? (
+        // Las fotos tienen el fondo en el mismo color paper: las franjas que sobran no se notan
+        <img
+          src={fotoProducte(producte)}
+          alt=""
+          onError={() => setSenseFoto(true)}
+          className="block h-[min(300px,34dvh)] w-full bg-paper object-contain"
+        />
+      ) : (
+        <svg
+          viewBox="0 0 400 300"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+          focusable="false"
+          className="block h-[min(300px,34dvh)] w-full"
         >
-          <path d={estil.icona} />
-        </g>
-      </svg>
+          <defs>
+            <pattern id={idPatro} width="56" height="56" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)">
+              {BARRES.map(([x, y]) => (
+                <rect key={`${x}-${y}`} x={x} y={y} width="18" height="5" rx="2.5" className={c.barres} fillOpacity={c.opacitat} />
+              ))}
+            </pattern>
+          </defs>
+          <rect width="400" height="300" className={c.fons} />
+          <rect width="400" height="300" fill={`url(#${idPatro})`} />
+          <g
+            transform="translate(140 90)"
+            fill="none"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={c.icona}
+          >
+            <path d={estil.icona} />
+          </g>
+        </svg>
+      )}
 
       <div className="flex items-start justify-between gap-4 px-6 pt-[22px] pb-[26px]">
         <div>
           <h3 className="text-[19px] font-bold tracking-[-0.01em] text-bone">{producte.nom}</h3>
           <p className="mt-1.5 text-[15px] text-lichen-light">{categoria?.nom ?? 'Sense categoria'}</p>
         </div>
-        <p className="text-[19px] font-extrabold whitespace-nowrap text-accent">{preu.format(producte.preu)}</p>
+        <div className="flex flex-col items-end gap-3">
+          <p className="text-[19px] font-extrabold whitespace-nowrap text-accent">{preu.format(producte.preu)}</p>
+          <button
+            type="button"
+            onClick={() => afegir(producte)}
+            aria-label={`Afegir ${producte.nom} al carret`}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-bold text-ink transition hover:bg-bone active:scale-95"
+          >
+            <span aria-hidden="true">+</span> Afegir
+          </button>
+        </div>
       </div>
     </article>
   )

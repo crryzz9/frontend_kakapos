@@ -1,7 +1,8 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Link, NavLink, Routes, Route, useLocation } from 'react-router-dom'
 import { useSessio } from './context/sessio.js'
 import { gsap, ScrollTrigger, useGSAP, AMB_MOVIMENT } from './animacio.js'
+import Carret from './components/Carret.jsx'
 import Home from './pages/Home.jsx'
 import Login from './pages/Login.jsx'
 import Register from './pages/Register.jsx'
@@ -11,6 +12,20 @@ function App() {
   const nav = useRef(null)
   const amagar = useRef(null) // tween que esconde el nav (null con «reducir movimiento»)
   const { pathname } = useLocation()
+  // Carrito (solo frontend): aquí porque el botón está en el nav y las tarjetas en Home
+  const [linies, setLinies] = useState([]) // [{ producte, quantitat }]
+
+  function afegir(producte) {
+    setLinies((ls) =>
+      ls.some((l) => l.producte._id === producte._id)
+        ? ls.map((l) => (l.producte._id === producte._id ? { ...l, quantitat: l.quantitat + 1 } : l))
+        : [...ls, { producte, quantitat: 1 }],
+    )
+  }
+
+  function treure(id) {
+    setLinies((ls) => ls.filter((l) => l.producte._id !== id))
+  }
 
   // El nav se esconde al bajar y vuelve al subir. Se recrea en cada ruta (cada página
   // tiene otra altura). Con «reducir movimiento» no se crea: siempre visible.
@@ -64,19 +79,32 @@ function App() {
           <span className="max-[400px]:sr-only">Kakapos</span>
         </Link>
 
-        <nav aria-label="Principal" className="flex items-center gap-4 text-[15px] font-semibold sm:gap-[22px]">
-          <Link to="/#col" className="hidden py-2 hover:text-moss sm:inline">
+        <nav aria-label="Principal" className="flex items-center gap-2 text-[15px] font-semibold sm:gap-3">
+          <Link to="/#col" className="hidden px-2 py-2 hover:text-moss sm:inline">
             Col·lecció
           </Link>
+          {/* Separador entre los enlaces y las acciones */}
+          <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-ink/14 sm:block" />
+
+          <Carret linies={linies} treure={treure} />
 
           {usuari ? (
-            <button
-              type="button"
-              onClick={tancarSessio}
-              className="inline-flex h-11 items-center rounded-full bg-ink px-4 text-bone sm:px-5"
-            >
-              Tancar sessió
-            </button>
+            // Sesión iniciada: una sola píldora con la inicial, el nombre (en móvil solo la inicial) y salir
+            <div className="flex items-center gap-2 rounded-full bg-paper p-1">
+              <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-lichen font-extrabold text-ink">
+                {usuari.nom.charAt(0).toUpperCase()}
+              </span>
+              <span className="max-w-[16ch] truncate pr-1 max-md:sr-only" title={usuari.nom}>
+                {usuari.nom}
+              </span>
+              <button
+                type="button"
+                onClick={tancarSessio}
+                className="inline-flex h-9 items-center rounded-full bg-ink px-4 text-bone hover:bg-moss"
+              >
+                Tancar sessió
+              </button>
+            </div>
           ) : (
             <>
               <NavLink to="/login" className={enllac}>
@@ -94,7 +122,7 @@ function App() {
       </header>
       {/* La cabecera de arriba se ve en todas las páginas; aquí va la de la ruta actual */}
       <Routes>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<Home afegir={afegir} />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="*" element={<h1 className="p-4">Pàgina no trobada</h1>} />

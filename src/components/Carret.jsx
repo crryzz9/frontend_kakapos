@@ -1,9 +1,10 @@
 import { useRef } from 'react'
 import { preu, fotoProducte } from '../utils/producte.js'
+import Estoc from './Estoc.jsx'
 
-// Solo visual (sesión 11): el carrito vive en memoria y no se envía al backend.
+// El carrito vive en el backend (sesión 12): App lo carga y treure llama a la API.
 // linies: [{ producte, quantitat }]
-export default function Carret({ linies, treure }) {
+export default function Carret({ linies, canviar, treure }) {
   const calaix = useRef(null)
   const unitats = linies.reduce((n, l) => n + l.quantitat, 0)
   const total = linies.reduce((n, l) => n + l.quantitat * l.producte.preu, 0)
@@ -68,9 +69,33 @@ export default function Carret({ linies, treure }) {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-bold">{producte.nom}</p>
-                    <p className="text-sm text-moss">
-                      {quantitat} × {preu.format(producte.preu)}
-                    </p>
+                    <p className="text-sm text-moss">{preu.format(producte.preu)} / unitat</p>
+                    {/* − y +: de una en una. Con 1 unidad, − se desactiva (para quitarlo está «Treure»).
+                        + no se desactiva: si no hay estoc, el backend responde y sale el aviso. */}
+                    <div className="mt-2 inline-flex items-center rounded-full border border-ink/14">
+                      <button
+                        type="button"
+                        onClick={() => canviar(producte._id, quantitat - 1)}
+                        disabled={quantitat <= 1}
+                        aria-label={`Una unitat menys de ${producte.nom}`}
+                        className="inline-flex size-8 items-center justify-center rounded-full text-lg hover:bg-paper disabled:opacity-35 disabled:hover:bg-transparent"
+                      >
+                        <span aria-hidden="true">−</span>
+                      </button>
+                      <span className="min-w-7 text-center text-sm font-bold">
+                        {quantitat}
+                        <span className="sr-only"> unitats</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => canviar(producte._id, quantitat + 1)}
+                        aria-label={`Una unitat més de ${producte.nom}`}
+                        className="inline-flex size-8 items-center justify-center rounded-full text-lg hover:bg-paper"
+                      >
+                        <span aria-hidden="true">+</span>
+                      </button>
+                    </div>
+                    <Estoc estoc={producte.estoc} className="text-sm font-semibold" />
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <p className="font-extrabold whitespace-nowrap">{preu.format(quantitat * producte.preu)}</p>

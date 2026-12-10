@@ -1,30 +1,69 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Routes, Route, useLocation } from 'react-router-dom'
 import { useSessio } from './context/sessio.js'
 import { gsap, ScrollTrigger, useGSAP, AMB_MOVIMENT } from './animacio.js'
+import { obtenirCarret, afegirAlCarret, canviarQuantitat, treureDelCarret } from './api/carrito.js'
 import Carret from './components/Carret.jsx'
+import Avis from './components/Avis.jsx'
 import Home from './pages/Home.jsx'
 import Login from './pages/Login.jsx'
 import Register from './pages/Register.jsx'
 
 function App() {
-  const { usuari, tancarSessio } = useSessio()
+  const { usuari, tancarSessio, ambToken } = useSessio()
   const nav = useRef(null)
   const amagar = useRef(null) // tween que esconde el nav (null con «reducir movimiento»)
   const { pathname } = useLocation()
-  // Carrito (solo frontend): aquí porque el botón está en el nav y las tarjetas en Home
-  const [linies, setLinies] = useState([]) // [{ producte, quantitat }]
+  // Carrito: se guarda en el backend (uno por usuario). Aquí porque el botón está en el nav
+  // y las tarjetas en Home. Se guarda junto al usuario al que pertenece: si cambia la sesión,
+  // el carrito anterior deja de mostrarse al momento, sin esperar a la respuesta del servidor.
+  const [carret, setCarret] = useState({ usuari: null, linies: [] })
+  const linies = usuari && carret.usuari === usuari ? carret.linies : [] // [{ producte, quantitat }]
+  const [avis, setAvis] = useState(null) // { text, tipus, id }: aviso flotante con el resultado
 
-  function afegir(producte) {
-    setLinies((ls) =>
-      ls.some((l) => l.producte._id === producte._id)
-        ? ls.map((l) => (l.producte._id === producte._id ? { ...l, quantitat: l.quantitat + 1 } : l))
-        : [...ls, { producte, quantitat: 1 }],
-    )
+  const avisar = (text, tipus = 'error') => setAvis({ text, tipus, id: Date.now() })
+
+  // Al entrar (o recargar con la sesión guardada) se carga el carrito del servidor
+  useEffect(() => {
+    if (!usuari) return
+    let vigent = true // si la sesión cambia antes de la respuesta, se descarta
+    ambToken(obtenirCarret)
+      .then((ls) => vigent && setCarret({ usuari, linies: ls }))
+      .catch((e) => vigent && setAvis({ text: e.message, tipus: 'error', id: Date.now() }))
+    return () => {
+      vigent = false
+    }
+  }, [usuari, ambToken])
+
+  // El backend comprueba el estoc: si no hay bastante, el error trae el mensaje para el aviso
+  async function afegir(producte) {
+    if (!usuari) return avisar('Entra al teu compte per afegir productes al carret.')
+    try {
+      const ls = await ambToken((token) => afegirAlCarret(token, producte._id))
+      setCarret({ usuari, linies: ls })
+      avisar(`${producte.nom} s'ha afegit al carret.`, 'ok')
+    } catch (e) {
+      avisar(e.message)
+    }
   }
 
-  function treure(id) {
-    setLinies((ls) => ls.filter((l) => l.producte._id !== id))
+  // Botones − y + del carrito desplegado
+  async function canviar(id, quantitat) {
+    try {
+      const ls = await ambToken((token) => canviarQuantitat(token, id, quantitat))
+      setCarret({ usuari, linies: ls })
+    } catch (e) {
+      avisar(e.message)
+    }
+  }
+
+  async function treure(id) {
+    try {
+      const ls = await ambToken((token) => treureDelCarret(token, id))
+      setCarret({ usuari, linies: ls })
+    } catch (e) {
+      avisar(e.message)
+    }
   }
 
   // El nav se esconde al bajar y vuelve al subir. Se recrea en cada ruta (cada página
@@ -86,7 +125,7 @@ function App() {
           {/* Separador entre los enlaces y las acciones */}
           <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-ink/14 sm:block" />
 
-          <Carret linies={linies} treure={treure} />
+          <Carret linies={linies} canviar={canviar} treure={treure} />
 
           {usuari ? (
             // Sesión iniciada: una sola píldora con la inicial, el nombre (en móvil solo la inicial) y salir
@@ -127,6 +166,7 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="*" element={<h1 className="p-4">Pàgina no trobada</h1>} />
       </Routes>
+      <Avis avis={avis} setAvis={setAvis} />
     </>
   )
 }

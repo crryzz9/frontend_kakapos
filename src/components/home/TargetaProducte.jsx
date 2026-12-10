@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { preu, fotoProducte } from '../../utils/producte.js'
+import Estoc from '../Estoc.jsx'
 
 // Iconos del prototipo (caja de ~120×100, trazo de 4px)
 const ICONES = {
@@ -56,6 +57,7 @@ export default function TargetaProducte({ producte, index, afegir }) {
   // Determinista: misma posición en la lista → mismos colores
   const c = estil.colors[index % estil.colors.length]
   const idPatro = `patro-${producte._id}`
+  const esgotat = producte.estoc === 0
 
   return (
     <article className="targeta w-[min(400px,80vw)] shrink-0 overflow-hidden rounded-[26px] bg-ink2">
@@ -101,14 +103,16 @@ export default function TargetaProducte({ producte, index, afegir }) {
         <div>
           <h3 className="text-[19px] font-bold tracking-[-0.01em] text-bone">{producte.nom}</h3>
           <p className="mt-1.5 text-[15px] text-lichen-light">{categoria?.nom ?? 'Sense categoria'}</p>
+          <Estoc estoc={producte.estoc} className="mt-2 text-[15px] text-bone" />
         </div>
         <div className="flex flex-col items-end gap-3">
           <p className="text-[19px] font-extrabold whitespace-nowrap text-accent">{preu.format(producte.preu)}</p>
           <button
             type="button"
             onClick={() => afegir(producte)}
+            disabled={esgotat}
             aria-label={`Afegir ${producte.nom} al carret`}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-bold text-ink transition hover:bg-bone active:scale-95"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-bold text-ink transition hover:bg-bone active:scale-95 disabled:pointer-events-none disabled:bg-ink disabled:text-lichen-light disabled:outline disabled:outline-lichen-light/40"
           >
             <span aria-hidden="true">+</span> Afegir
           </button>

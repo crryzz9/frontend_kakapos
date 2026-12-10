@@ -8,6 +8,10 @@ export const registrar = ({ nom, email, password }) =>
 export const login = ({ email, password }) =>
   apiFetch('/api/usuaris/login', { method: 'POST', body: { email, password } })
 
+// Rotación: el refresh token usado queda revocado. Devuelve { accessToken, refreshToken }
+export const renovar = (refreshToken) =>
+  apiFetch('/api/usuaris/refresh', { method: 'POST', body: { refreshToken } })
+
 // Invalida el refresh token en el servidor (responde 204 → null)
 export const logout = (refreshToken) =>
   apiFetch('/api/usuaris/logout', { method: 'POST', body: { refreshToken } })
